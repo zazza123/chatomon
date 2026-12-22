@@ -9,7 +9,6 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
 TRUSTED_OWNERS = {"actions", "github", "pypa"}
-PULL_REQUEST_TARGET_ALLOWED = {"changelog-label.yml"}
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 
 
@@ -48,10 +47,10 @@ def test_third_party_actions_are_pinned_by_commit_sha(path):
 
 
 @pytest.mark.parametrize("path", WORKFLOWS, ids=lambda path: path.name)
-def test_pull_request_target_is_used_only_where_documented(path):
-    on = triggers(load(path))
-    if isinstance(on, dict) and "pull_request_target" in on:
-        assert path.name in PULL_REQUEST_TARGET_ALLOWED
+def test_no_workflow_runs_on_pull_request_target(path):
+    # It runs with write access on a stranger's pull request, and GitHub does
+    # not start it on a public repository unless the owner opts in.
+    assert "pull_request_target" not in triggers(load(path))
 
 
 @pytest.mark.parametrize("path", WORKFLOWS, ids=lambda path: path.name)
@@ -93,3 +92,21 @@ def test_the_e2e_job_runs_where_the_browsers_and_their_system_packages_already_a
     assert all("playwright install" not in step.get("run", "") for step in e2e["steps"])
     # A failure that skips the e2e job still fails the required check.
     assert "playwright" in jobs["ci-success"]["needs"]
+
+
+def test_the_release_notes_are_drafted_after_the_labels_are_set():
+    # release-drafter groups by label: drafting first would leave a pull request
+    # merged a moment ago under Maintenance until the next push.
+    jobs = load(ROOT / ".github" / "workflows" / "release-drafter.yml")["jobs"]
+    [labelling] = [
+        name
+        for name, job in jobs.items()
+        if any("scripts/changelog_label.py" in step.get("run", "") for step in job["steps"])
+    ]
+    [drafting] = [
+        name
+        for name, job in jobs.items()
+        if any("release-drafter/" in step.get("uses", "") for step in job["steps"])
+    ]
+    assert jobs[drafting]["needs"] == labelling
+    assert jobs[labelling]["permissions"] == {"contents": "read", "pull-requests": "write"}
