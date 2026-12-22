@@ -443,10 +443,12 @@ is `0.x`:
 The version comes from the git tag; there is no version number to edit.
 
 Release notes are drafted continuously. Every merged pull request becomes a
-line, grouped by a `changelog:` label set automatically from the code in its
-title — `ADD`/`UPD` → Features, `FIX` → Fixes, `SEC` → Security, `DOC` →
-Documentation, anything else → Maintenance. Pull requests labelled `breaking`
-are listed first. Add `skip-changelog` to leave a pull request out.
+line, grouped by a `changelog:` label set automatically after the merge from the
+code in its title: `ADD`/`UPD` → Features, `FIX` → Fixes, `SEC` → Security,
+`DOC` → Documentation, anything else → Maintenance. Pull requests labelled
+`breaking` are listed first. Add `skip-changelog` to leave a pull request out.
+After changing the title or a label of a merged pull request, start the
+`Release drafter` workflow by hand to update the draft.
 
 Releasing (maintainers):
 
